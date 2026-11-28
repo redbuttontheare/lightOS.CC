@@ -359,3 +359,100 @@ log:draw()
 log:addLine("Installing core/anet.lua -> /lib/core/anet.lua... OK")
 log:draw()
 ```
+
+### Menubars
+## gelaxy GUI Component: Menubar
+
+The `menubar` component provides a top menu bar with interactive dropdown lists, suitable for application toolbars, file operations, and quick settings menus.
+
+### Initialization
+
+```lua
+local menubar = dofile("/lib/gelaxy/menubar.lua")
+menubar.create(color, text_color, y)
+```
+
+*   **`color`** *(number, optional)*: The background color of the top menu bar. Defaults to `colors.white`.
+*   **`text_color`** *(number, optional)*: The text color of the top menu bar items. Defaults to `colors.black`.
+*   **`y`** *(number, optional)*: The row position of the bar on the screen. Defaults to `1`.
+
+---
+
+### Methods
+
+| Method | Description | Arguments | Returns |
+| :--- | :--- | :--- | :--- |
+| `.create(color, text_color, y)` | Initializes or resets the menu bar with the specified colors and row position. | `color`, `text_color`, `y` | none |
+| `.setDropColors(bg, fg, activeBg, activeFg)` | Customizes dropdown background/text colors and highlighted header colors. | `bg`, `fg`, `activeBg`, `activeFg` | none |
+| `.addmenu(menuname, table)` | Registers a top-level menu category on the bar and returns the menu table. | `menuname` (string), `table` (table) | `table` (menu object) |
+| `.addcommand(commandname, parent_menu, func)` | Adds a clickable command item inside a dropdown menu. | `commandname` (string), `parent_menu` (table), `func` (function) | none |
+| `.addseparator(parent_menu)` | Adds a horizontal divider line (`---`) inside a dropdown menu. | `parent_menu` (table) | none |
+| `.draw()` | Renders the menu bar and any open dropdown menu on top of other UI elements. | none | none |
+| `.handleEvent(event, p1, p2, p3)` | Evaluates mouse clicks to open menus, trigger commands, or close dropdowns. | `event`, `p1`, `p2`, `p3` | `boolean` (true if event was consumed) |
+| `.isOpen()` | Checks whether any dropdown menu is currently expanded. | none | `boolean` (true if a dropdown is open) |
+
+---
+
+### Usage Example
+
+The following script demonstrates a basic application menu bar with `File` and `Help` dropdowns:
+
+```lua
+local menubar = dofile("/lib/gelaxy/menubar.lua")
+
+local statusText = "Ready"
+
+local function save_text()
+    statusText = "File saved!"
+end
+
+local function open_file()
+    statusText = "Opening file..."
+end
+
+local function exit_app()
+    term.setBackgroundColor(colors.black)
+    term.clear()
+    term.setCursorPos(1, 1)
+    error("Exited", 0)
+end
+
+-- 1. Initialize menu bar
+menubar.create(colors.white, colors.black)
+
+-- 2. Create "File" menu and populate items
+local file_menu = {}
+menubar.addmenu("File", file_menu)
+menubar.addcommand("Save", file_menu, save_text)
+menubar.addseparator(file_menu)
+menubar.addcommand("Open", file_menu, open_file)
+menubar.addseparator(file_menu)
+menubar.addcommand("Exit", file_menu, exit_app)
+
+-- 3. Create "Help" menu
+local help_menu = {}
+menubar.addmenu("Help", help_menu)
+menubar.addcommand("About", help_menu, function()
+    statusText = "LightOS MenuBar v1.0"
+end)
+
+-- 4. Main event loop
+while true do
+    term.setBackgroundColor(colors.cyan)
+    term.clear()
+
+    term.setCursorPos(2, 4)
+    term.setTextColor(colors.white)
+    write("Status: " .. statusText)
+
+    -- Render menu bar last so dropdowns appear on top
+    menubar.draw()
+
+    local ev = { os.pullEvent() }
+    if not menubar.handleEvent(table.unpack(ev)) then
+        if ev[1] == "mouse_click" then
+            statusText = "Clicked at: " .. ev[3] .. ", " .. ev[4]
+        end
+    end
+end
+```
